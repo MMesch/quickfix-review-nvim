@@ -66,7 +66,9 @@ function M.add_comment_cycle()
 end
 
 -- Add comment to quickfix and place sign
--- Optional range parameter: { start_line, end_line } for multiline comments
+-- Optional range parameter:
+--   { start_line, end_line }              for line-range comments
+--   { start_line, end_line, start_col, end_col }  for column-precise comments
 function M.add_comment(comment_type, range)
   -- Validate comment type (ensure config is loaded)
   if not config.options or not config.options.comment_types then
@@ -81,11 +83,13 @@ function M.add_comment(comment_type, range)
   end
 
   local file = utils.get_real_filepath()
-  local start_line, end_line
+  local start_line, end_line, start_col, end_col
 
   if range then
     start_line = range[1]
     end_line = range[2]
+    start_col = range[3]
+    end_col = range[4]
     -- Ensure start_line is less than or equal to end_line
     if start_line > end_line then
       start_line, end_line = end_line, start_line
@@ -104,22 +108,32 @@ function M.add_comment(comment_type, range)
   if text ~= '' then
     local qf_list = vim.fn.getqflist()
 
-    -- Format text with line range if multiline
+    -- Format text with range and optional column info
     local comment_text
-    if start_line ~= end_line then
+    if start_col and end_col then
+      if start_line ~= end_line then
+        comment_text = string.format('[%s:L%d:%d-L%d:%d] %s', comment_type:upper(), start_line, start_col, end_line, end_col, text)
+      else
+        comment_text = string.format('[%s:L%d:%d-%d] %s', comment_type:upper(), start_line, start_col, end_col, text)
+      end
+    elseif start_line ~= end_line then
       comment_text = string.format('[%s:L%d-%d] %s', comment_type:upper(), start_line, end_line, text)
     else
       comment_text = string.format('[%s] %s', comment_type:upper(), text)
     end
 
-    table.insert(qf_list, {
+    local item = {
       filename = file,
       lnum = start_line,
       end_lnum = end_line,
-      col = 1,
+      col = start_col or 1,
       text = comment_text,
       type = comment_type:sub(1, 1):upper()
-    })
+    }
+    if start_col and end_col then
+      item.end_col = end_col
+    end
+    table.insert(qf_list, item)
     vim.fn.setqflist(qf_list, 'r')
     vim.fn.setqflist({}, 'a', { title = 'Code Review Comments' })
 
@@ -128,7 +142,13 @@ function M.add_comment(comment_type, range)
     end
 
     local display_file = vim.fn.fnamemodify(file, ':.')
-    if start_line ~= end_line then
+    if start_col and end_col then
+      if start_line ~= end_line then
+        print(comment_type:upper() .. ' added to ' .. display_file .. ':' .. start_line .. ':' .. start_col .. '-' .. end_line .. ':' .. end_col)
+      else
+        print(comment_type:upper() .. ' added to ' .. display_file .. ':' .. start_line .. ':' .. start_col .. '-' .. end_col)
+      end
+    elseif start_line ~= end_line then
       print(comment_type:upper() .. ' added to ' .. display_file .. ':' .. start_line .. '-' .. end_line)
     else
       print(comment_type:upper() .. ' added to ' .. display_file .. ':' .. start_line)
@@ -141,6 +161,7 @@ function M.add_comment_visual(comment_type)
   -- Exit visual mode first to set the '< and '> marks
   vim.cmd('normal! \27')  -- ESC to exit visual mode
 
+  local visual_mode = vim.fn.visualmode()
   local start_line = vim.fn.line("'<")
   local end_line = vim.fn.line("'>")
 
@@ -149,7 +170,13 @@ function M.add_comment_visual(comment_type)
     start_line, end_line = end_line, start_line
   end
 
-  M.add_comment(comment_type, { start_line, end_line })
+  if visual_mode == 'v' then
+    local start_col = vim.fn.col("'<")
+    local end_col = vim.fn.col("'>")
+    M.add_comment(comment_type, { start_line, end_line, start_col, end_col })
+  else
+    M.add_comment(comment_type, { start_line, end_line })
+  end
 end
 
 -- Jump to real file from diff buffer

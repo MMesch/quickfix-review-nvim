@@ -21,9 +21,15 @@ function M.to_markdown(qf_list, config)
     local comment_type = utils.parse_comment_type(item.text)
     local comment_text = item.text:gsub('^%[[^%]]*%]%s*', '')
 
-    -- Format line reference (handle ranges)
+    -- Format line reference (handle ranges and column info)
     local line_ref
-    if item.end_lnum and item.end_lnum ~= item.lnum then
+    if item.end_col and item.end_col > 0 then
+      if item.end_lnum and item.end_lnum ~= item.lnum then
+        line_ref = string.format('%s:%d:%d-%d:%d', file, item.lnum, item.col, item.end_lnum, item.end_col)
+      else
+        line_ref = string.format('%s:%d:%d-%d', file, item.lnum, item.col, item.end_col)
+      end
+    elseif item.end_lnum and item.end_lnum ~= item.lnum then
       line_ref = string.format('%s:%d-%d', file, item.lnum, item.end_lnum)
     else
       line_ref = string.format('%s:%d', file, item.lnum)
