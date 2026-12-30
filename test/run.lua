@@ -33,6 +33,11 @@ local persistence_assert = dofile('test/test_persistence.lua')
 total_passed = total_passed + persistence_assert.passed
 total_failed = total_failed + persistence_assert.failed
 
+-- Run Markdown export tests
+local export_assert = dofile('test/test_export.lua')
+total_passed = total_passed + export_assert.passed
+total_failed = total_failed + export_assert.failed
+
 -- Final summary
 print('')
 print(string.rep('=', 50))
