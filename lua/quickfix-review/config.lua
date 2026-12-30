@@ -42,8 +42,9 @@ M.defaults = {
   -- Sign definitions (generated from comment_types, but can be overridden)
   signs = {},
 
-  -- Export format strings
+  -- Markdown export options
   export = {
+    absolute_paths = false,
     header = '# Code Review\n\n',
     type_legend = '',  -- Generated dynamically from comment_types
     item_format = '%d. **[%s]** `%s:%d` - %s',

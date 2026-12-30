@@ -69,6 +69,11 @@ options are optional; defaults are shown below.
       -- Default export filename (nil = clipboard only)
       export_file = nil,
 
+      export = {
+        -- Use absolute paths in Markdown copied to the clipboard and export file
+        absolute_paths = false,
+      },
+
       -- Prompt to clear comments when file changes on disk
       prompt_on_file_change = false,
 

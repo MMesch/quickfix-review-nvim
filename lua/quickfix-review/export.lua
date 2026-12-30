@@ -13,11 +13,12 @@ function M.to_markdown(qf_list, config)
   local header = export_config.header or ''
   local type_legend = export_config.type_legend or ''
   local item_format = export_config.item_format or '%d. [%s] %s:%d - %s'
+  local path_modifier = export_config.absolute_paths == true and ':p' or ':.'
 
   local lines = { header, type_legend }
 
   for i, item in ipairs(qf_list) do
-    local file = vim.fn.fnamemodify(item.filename or vim.fn.bufname(item.bufnr), ':.')
+    local file = vim.fn.fnamemodify(item.filename or vim.fn.bufname(item.bufnr), path_modifier)
     local comment_type = utils.parse_comment_type(item.text)
     local comment_text = item.text:gsub('^%[[^%]]*%]%s*', '')
 
